@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Loan Management System — Project README</title>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-light: #dbeafe;
+            --gray-50: #f8fafc;
+            --gray-100: #f1f5f9;
+            --gray-200: #e2e8f0;
+            --gray-600: #475569;
+            --gray-800: #1e293b;
+            --gray-900: #0f172a;
+            --success: #16a34a;
+            --warning: #d97706;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            line-height: 1.6;
+            color: var(--gray-800);
+            background: var(--gray-50);
+            padding: 2rem;
+            max-width: 1100px;
+            margin: 0 auto;
+        }
+        h1 { font-size: 2rem; color: var(--gray-900); margin-bottom: 0.5rem; }
+        h2 { font-size: 1.5rem; color: var(--primary); margin: 2rem 0 1rem; border-bottom: 2px solid var(--primary-light); padding-bottom: 0.5rem; }
+        h3 { font-size: 1.15rem; color: var(--gray-900); margin: 1.5rem 0 0.5rem; }
+        p, li { color: var(--gray-600); }
+        ul { padding-left: 1.5rem; margin-bottom: 1rem; }
+        li { margin-bottom: 0.35rem; }
+        code { background: var(--gray-100); padding: 0.15rem 0.4rem; border-radius: 4px; font-size: 0.9em; }
+        pre { background: var(--gray-900); color: #e2e8f0; padding: 1.2rem; border-radius: 8px; overflow-x: auto; margin: 1rem 0; font-size: 0.85rem; line-height: 1.5; }
+        .badge { display: inline-block; padding: 0.15rem 0.5rem; border-radius: 999px; font-size: 0.75rem; font-weight: 600; }
+        .badge-backend { background: #dcfce7; color: #16a34a; }
+        .badge-frontend { background: #dbeafe; color: #2563eb; }
+        .badge-test { background: #fef3c7; color: #d97706; }
+        table { width: 100%; border-collapse: collapse; margin: 1rem 0; }
+        th, td { padding: 0.6rem 0.8rem; text-align: left; border-bottom: 1px solid var(--gray-200); font-size: 0.9rem; }
+        th { background: var(--gray-100); font-weight: 600; color: var(--gray-900); }
+        tr:hover { background: var(--gray-50); }
+        .arch-diagram { background: white; border: 1px solid var(--gray-200); border-radius: 8px; padding: 1.5rem; margin: 1rem 0; }
+        .section-card { background: white; border: 1px solid var(--gray-200); border-radius: 8px; padding: 1.2rem 1.5rem; margin: 1rem 0; }
+        .tech-stack { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin: 1rem 0; }
+        .tech-item { background: white; border: 1px solid var(--gray-200); border-radius: 8px; padding: 1rem; }
+        .tech-item strong { display: block; color: var(--gray-900); margin-bottom: 0.25rem; }
+        .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; margin: 1rem 0; }
+        .stat-card { background: white; border: 1px solid var(--gray-200); border-radius: 8px; padding: 1rem; text-align: center; }
+        .stat-card .number { font-size: 1.8rem; font-weight: 700; color: var(--primary); }
+        .stat-card .label { font-size: 0.8rem; color: var(--gray-600); }
+    </style>
+</head>
+<body>
+
+<h1>🏦 Loan Management System</h1>
+<p style="font-size: 1.1rem; margin-bottom: 2rem;">
+    A full-stack web application for managing loan portfolios, processing payments, generating amortization schedules, and producing configurable reports. Built with a Python FastAPI backend and vanilla ES6+ JavaScript frontend.
+</p>
+
+<div class="stats">
+    <div class="stat-card"><div class="number">28</div><div class="label">API Endpoints</div></div>
+    <div class="stat-card"><div class="number">55</div><div class="label">Tests Passing</div></div>
+    <div class="stat-card"><div class="number">31</div><div class="label">Frontend Modules</div></div>
+    <div class="stat-card"><div class="number">113 KB</div><div class="label">Frontend Bundle</div></div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<h2>📐 High-Level Architecture</h2>
+
+<div class="arch-diagram">
+<pre>
+┌─────────────────────────────────────────────────────────────────┐
+│  BROWSER (Vanilla ES6+ JavaScript — No Framework)               │
+│                                                                   │
+│  ┌──────────────┐  ┌──────────────┐  ┌───────────────────────┐ │
+│  │ UI Components│  │  API Client  │  │  State Management     │ │
+│  │              │◄─┤  (fetch)     │◄─┤  (Observable Store)   │ │
+│  │  - Login     │  │              │  │  - auth_state         │ │
+│  │  - Dashboard │  │  - auth.js   │  │  - loan_state         │ │
+│  │  - LoanDetail│  │  - loans.js  │  │  - report_state       │ │
+│  │  - Reports   │  │  - payments  │  └───────────────────────┘ │
+│  │  - Forms     │  │  - reports   │                             │
+│  │  - Templates │  │  - templates │  ┌───────────────────────┐ │
+│  └──────────────┘  └──────┬───────┘  │  Utils                │ │
+│                            │          │  - validators.js      │ │
+│  ┌──────────────┐          │          │  - formatters.js      │ │
+│  │ Router       │          │          │  - error_handler.js   │ │
+│  │ (hash-based) │          │          │  - drag_drop.js       │ │
+│  └──────────────┘          │          └───────────────────────┘ │
+└────────────────────────────┼────────────────────────────────────┘
+                             │ HTTPS / REST / JSON
+                             ▼
+┌─────────────────────────────────────────────────────────────────┐
+│  PYTHON BACKEND (FastAPI)                                        │
+│                                                                   │
+│  ┌─────────────────────────────────────────────────────────────┐│
+│  │ API Server (Routes)                                          ││
+│  │  auth_routes │ loan_routes │ payment_routes │ report_routes  ││
+│  │  template_routes │ config_routes │ middleware (JWT + Rate)   ││
+│  └──────────────────────────┬──────────────────────────────────┘│
+│                              │                                    │
+│  ┌───────────────────────────┼─────────────────────────────────┐│
+│  │ Business Logic             ▼                                 ││
+│  │  auth_service │ loan_service │ payment_service               ││
+│  │  report_service │ template_service │ amortization.py         ││
+│  │  status_machine.py                                           ││
+│  └──────────────────────────┬──────────────────────────────────┘│
+│                              │                                    │
+│  ┌───────────────────────────┼─────────────────────────────────┐│
+│  │ Data Access Layer          ▼                                 ││
+│  │  db.py │ user_repo │ loan_repo │ payment_repo               ││
+│  │  amort_repo │ template_repo │ audit_logger                   ││
+│  └──────────────────────────┬──────────────────────────────────┘│
+│                              │                                    │
+│  ┌───────────────────────────┼─────────────────────────────────┐│
+│  │ Utils                      │                                 ││
+│  │  jwt_utils │ password_utils │ error_codes │ export_utils     ││
+│  └────────────────────────────────────────────────────────────┘ │
+└────────────────────────────────┬────────────────────────────────┘
+                                 │ SQL (Parameterized)
+                                 ▼
+┌─────────────────────────────────────────────────────────────────┐
+│  DATABASE                                                        │
+│  SQLite (dev) / PostgreSQL (prod)                                │
+│                                                                   │
+│  Tables: users, loans, amortization_schedule, payments,          │
+│          audit_logs, report_templates, system_config,             │
+│          token_blocklist                                          │
+│                                                                   │
+│  Indexes: idx_loans_manager, idx_loans_status,                   │
+│           idx_loans_next_pay, idx_amort_loan, idx_payments_loan,  │
+│           idx_audit_user, idx_audit_loan, idx_audit_time          │
+└─────────────────────────────────────────────────────────────────┘
+</pre>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<h2>🛠 Technology Stack</h2>
+
+<div class="tech-stack">
+    <div class="tech-item"><strong>Backend Framework</strong>FastAPI (Python 3.11+)</div>
+    <div class="tech-item"><strong>Database</strong>SQLite (dev) / PostgreSQL (prod)</div>
+    <div class="tech-item"><strong>ORM / SQL</strong>SQLAlchemy 2.x Core (parameterized)</div>
+    <div class="tech-item"><strong>Auth</strong>JWT (python-jose, HS256, 8h expiry)</div>
+    <div class="tech-item"><strong>Passwords</strong>bcrypt via passlib (12 rounds)</div>
+    <div class="tech-item"><strong>Rate Limiting</strong>slowapi (100 req/min)</div>
+    <div class="tech-item"><strong>Excel Export</strong>openpyxl (.xlsx)</div>
+    <div class="tech-item"><strong>Financial Math</strong>decimal.Decimal + ROUND_HALF_UP</div>
+    <div class="tech-item"><strong>Frontend</strong>Vanilla ES6+ modules (no framework)</div>
+    <div class="tech-item"><strong>CSS</strong>Custom properties, responsive grid</div>
+    <div class="tech-item"><strong>Router</strong>Hash-based SPA (#/path)</div>
+    <div class="tech-item"><strong>Testing</strong>pytest + hypothesis (PBT)</div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<h2>📋 Task Summary</h2>
+
+<table>
+<thead>
+    <tr><th>Task</th><th>Scope</th><th>What Was Done</th></tr>
+</thead>
+<tbody>
+    <tr>
+        <td><strong>1</strong></td>
+        <td><span class="badge badge-backend">Backend</span> <span class="badge badge-frontend">Frontend</span></td>
+        <td><strong>Project Scaffolding</strong> — Created <code>backend/</code> directory tree (api_server, business_logic, data_access, utils) with <code>__init__.py</code> stubs and <code>requirements.txt</code> (13 pinned packages). Created <code>src/</code> frontend tree (styles, js modules) with placeholder index.html.</td>
+    </tr>
+    <tr>
+        <td><strong>2</strong></td>
+        <td><span class="badge badge-backend">Backend</span></td>
+        <td><strong>Database Setup</strong> — <code>db.py</code> (SQLAlchemy engine + session factory with SQLite/PostgreSQL support), <code>schema.sql</code> (8 tables, 8 indexes, seed data), <code>init_db.py</code> (CLI schema initializer).</td>
+    </tr>
+    <tr>
+        <td><strong>3</strong></td>
+        <td><span class="badge badge-backend">Backend</span></td>
+        <td><strong>Backend Core</strong> — <code>config.py</code> (YAML + env var loader with typed Settings dataclass), <code>app.py</code> (FastAPI factory with CORS, rate limiting, OpenAPI docs, health check, 6 routers).</td>
+    </tr>
+    <tr>
+        <td><strong>4</strong></td>
+        <td><span class="badge badge-backend">Backend</span></td>
+        <td><strong>Backend Utils</strong> — <code>jwt_utils.py</code> (HS256 create/decode with custom exceptions), <code>password_utils.py</code> (bcrypt hash/verify), <code>error_codes.py</code> (11 error constants + envelope helper), <code>audit_logger.py</code> (parameterized INSERT into audit_logs).</td>
+    </tr>
+    <tr>
+        <td><strong>5</strong></td>
+        <td><span class="badge badge-backend">Backend</span></td>
+        <td><strong>Authentication</strong> — <code>user_repo.py</code> (User CRUD + token blocklist), <code>auth_service.py</code> (login/logout/get_current_user), <code>middleware.py</code> (require_auth + require_role dependencies), <code>auth_routes.py</code> (POST /login, POST /logout, GET /me).</td>
+    </tr>
+    <tr>
+        <td><strong>6</strong></td>
+        <td><span class="badge badge-backend">Backend</span></td>
+        <td><strong>Loan Data Access & Service</strong> — <code>loan_repo.py</code> (paginated list with sort/filter allowlists, insert, update, soft-delete), <code>status_machine.py</code> (7-state transition graph), <code>loan_service.py</code> (create/edit/status with Active-loan restrictions + audit logging).</td>
+    </tr>
+    <tr>
+        <td><strong>7</strong></td>
+        <td><span class="badge badge-backend">Backend</span></td>
+        <td><strong>Amortization Engine</strong> — <code>amortization.py</code> (pure Decimal math, standard annuity formula, zero-rate handling, final payment adjustment), <code>amort_repo.py</code> (insert/get/mark_paid schedule operations).</td>
+    </tr>
+    <tr>
+        <td><strong>8</strong></td>
+        <td><span class="badge badge-test">Checkpoint</span></td>
+        <td><strong>Amortization Verified</strong> — Balance chain, principal conservation, equal payments, zero-interest, 30-year large loan, 1-month short loan — all passed.</td>
+    </tr>
+    <tr>
+        <td><strong>9</strong></td>
+        <td><span class="badge badge-backend">Backend</span></td>
+        <td><strong>Payment Processing</strong> — <code>payment_repo.py</code> (insert with UUID receipt, list, get), <code>payment_service.py</code> (validates amount, calculates daily interest, splits principal/interest, updates balance, auto Paid_Off, marks amort rows).</td>
+    </tr>
+    <tr>
+        <td><strong>10</strong></td>
+        <td><span class="badge badge-backend">Backend</span></td>
+        <td><strong>API Routes</strong> — <code>loan_routes.py</code> (7 endpoints: list, create, detail, edit, delete, amortization, status), <code>payment_routes.py</code> (3 endpoints: list, record, get receipt). All JWT-protected with standard envelope.</td>
+    </tr>
+    <tr>
+        <td><strong>11</strong></td>
+        <td><span class="badge badge-test">Checkpoint</span></td>
+        <td><strong>Backend API Verified</strong> — TestClient smoke test: health, auth, loan CRUD, amortization all confirmed working end-to-end against in-memory SQLite.</td>
+    </tr>
+    <tr>
+        <td><strong>12</strong></td>
+        <td><span class="badge badge-backend">Backend</span></td>
+        <td><strong>Reports & Export</strong> — <code>export_utils.py</code> (CSV via stdlib, Excel via openpyxl with bold headers), <code>report_service.py</code> (portfolio stats aggregation, CSV/XLSX export), <code>report_routes.py</code> (GET /portfolio, GET /export/csv, GET /export/xlsx with Content-Disposition).</td>
+    </tr>
+    <tr>
+        <td><strong>13</strong></td>
+        <td><span class="badge badge-backend">Backend</span></td>
+        <td><strong>Report Templates</strong> — <code>template_repo.py</code> (visibility-filtered list, CRUD), <code>template_service.py</code> (can_view/can_modify access control, JSON column_config round-trip), <code>template_routes.py</code> (5 CRUD endpoints with 403/404 enforcement).</td>
+    </tr>
+    <tr>
+        <td><strong>14</strong></td>
+        <td><span class="badge badge-backend">Backend</span></td>
+        <td><strong>System Configuration</strong> — <code>config_routes.py</code> (GET all configs, PATCH admin-only with data_type validation + audit log).</td>
+    </tr>
+    <tr>
+        <td><strong>15</strong></td>
+        <td><span class="badge badge-test">Tests</span></td>
+        <td><strong>Integration Tests</strong> — 4 test files: auth (6 tests), loans (15 tests), payments (8 tests), reports (7 tests). Shared <code>conftest.py</code> with in-memory DB fixture.</td>
+    </tr>
+    <tr>
+        <td><strong>16</strong></td>
+        <td><span class="badge badge-test">Checkpoint</span></td>
+        <td><strong>Full Backend Suite</strong> — 54 tests passed, 0 failed. All backend features verified.</td>
+    </tr>
+    <tr>
+        <td><strong>17</strong></td>
+        <td><span class="badge badge-frontend">Frontend</span></td>
+        <td><strong>Frontend Scaffolding</strong> — <code>index.html</code> (CSP, viewport, CSS links, module script), <code>base.css</code> (variables, reset, typography), <code>components.css</code> (buttons, forms, tables, cards, badges, alerts), <code>layout.css</code> (header, sidebar, grid, responsive breakpoints), <code>router.js</code> + <code>main.js</code> (hash-based SPA routing).</td>
+    </tr>
+    <tr>
+        <td><strong>18</strong></td>
+        <td><span class="badge badge-frontend">Frontend</span></td>
+        <td><strong>Frontend Utils</strong> — <code>validators.js</code> (mirrors backend rules), <code>formatters.js</code> (currency, date, percent), <code>error_handler.js</code> (field errors, toast notifications), <code>drag_drop.js</code> (HTML5 DnD reordering).</td>
+    </tr>
+    <tr>
+        <td><strong>19</strong></td>
+        <td><span class="badge badge-frontend">Frontend</span></td>
+        <td><strong>State Management</strong> — <code>store.js</code> (lightweight observable with subscribe/unsubscribe), <code>auth_state.js</code> (sessionStorage persistence), <code>loan_state.js</code> (loans, pagination, filters, sort), <code>report_state.js</code> (stats, column config, templates).</td>
+    </tr>
+    <tr>
+        <td><strong>20</strong></td>
+        <td><span class="badge badge-frontend">Frontend</span></td>
+        <td><strong>API Client</strong> — <code>index.js</code> (fetch wrapper with JWT injection + 401 redirect + blob download), resource modules: <code>auth.js</code>, <code>loans.js</code>, <code>payments.js</code>, <code>reports.js</code>, <code>templates.js</code>.</td>
+    </tr>
+    <tr>
+        <td><strong>21</strong></td>
+        <td><span class="badge badge-frontend">Frontend</span></td>
+        <td><strong>Shared UI Components</strong> — <code>table.js</code> (sortable with custom events), <code>pagination.js</code> (page size selector + prev/next), <code>modal.js</code> (overlay, focus trap, Escape key, ARIA).</td>
+    </tr>
+    <tr>
+        <td><strong>22</strong></td>
+        <td><span class="badge badge-frontend">Frontend</span></td>
+        <td><strong>Page Components</strong> — 8 components: login form, dashboard (summary cards + loan table), loan detail (amort schedule + payments + status change), loan form (create/edit modal), payment form (modal), report view (stats + configurable table + export), column config (DnD reorder + checkboxes), template manager (load/save/delete).</td>
+    </tr>
+    <tr>
+        <td><strong>23</strong></td>
+        <td><span class="badge badge-frontend">Frontend</span> <span class="badge badge-test">Tests</span></td>
+        <td><strong>Final Wiring</strong> — <code>main.js</code> rewired to real components with lifecycle cleanup, session-expiry redirect confirmed in API client, <code>test_integration_smoke.py</code> (12-step end-to-end workflow test).</td>
+    </tr>
+    <tr>
+        <td><strong>24</strong></td>
+        <td><span class="badge badge-test">Checkpoint</span></td>
+        <td><strong>Final Quality Gate</strong> — 55 tests passed, 0 failed. Frontend bundle 113 KB (well under 500 KB limit).</td>
+    </tr>
+</tbody>
+</table>
+
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<h2>📂 Directory Structure</h2>
+
+<pre>
+loan-management-system/
+├── config.yaml                    # Application configuration (YAML)
+├── MAIN_PROJECT_README.html       # This file
+│
+├── backend/                       # Python FastAPI Backend
+│   ├── app.py                     # Application factory (create_app)
+│   ├── config.py                  # Configuration loader (Settings)
+│   ├── run.py                     # Uvicorn entry point
+│   ├── requirements.txt           # Pinned dependencies
+│   ├── api_server/                # Route handlers only
+│   │   ├── auth_routes.py         # POST /login, /logout, GET /me
+│   │   ├── loan_routes.py         # CRUD + amortization + status
+│   │   ├── payment_routes.py      # Record + list + receipt
+│   │   ├── report_routes.py       # Stats + CSV/XLSX export
+│   │   ├── template_routes.py     # Template CRUD
+│   │   ├── config_routes.py       # System config GET/PATCH
+│   │   └── middleware.py          # JWT auth + role deps
+│   ├── business_logic/            # Domain rules, no DB access
+│   │   ├── auth_service.py
+│   │   ├── loan_service.py
+│   │   ├── payment_service.py
+│   │   ├── report_service.py
+│   │   ├── template_service.py
+│   │   ├── amortization.py        # Pure financial math
+│   │   └── status_machine.py      # State transition graph
+│   ├── data_access/               # SQL queries (parameterized)
+│   │   ├── db.py                  # Engine + session factory
+│   │   ├── schema.sql             # Full DDL + seed data
+│   │   ├── init_db.py             # Schema initializer CLI
+│   │   ├── user_repo.py
+│   │   ├── loan_repo.py
+│   │   ├── payment_repo.py
+│   │   ├── amort_repo.py
+│   │   └── template_repo.py
+│   └── utils/                     # Shared helpers
+│       ├── jwt_utils.py
+│       ├── password_utils.py
+│       ├── error_codes.py
+│       ├── audit_logger.py
+│       └── export_utils.py
+│
+├── src/                           # Frontend (Vanilla JS)
+│   ├── index.html                 # Entry HTML (CSP, CSS links, module script)
+│   ├── styles/
+│   │   ├── base.css               # Variables, reset, typography
+│   │   ├── components.css         # Buttons, forms, tables, cards, badges
+│   │   └── layout.css             # Responsive grid, header, modal
+│   └── js/
+│       ├── main.js                # App bootstrap + route registration
+│       ├── router.js              # Hash-based SPA router
+│       ├── ui_components/
+│       │   ├── login_form.js
+│       │   ├── dashboard.js
+│       │   ├── loan_detail.js
+│       │   ├── loan_form.js
+│       │   ├── payment_form.js
+│       │   ├── report_view.js
+│       │   ├── column_config.js
+│       │   ├── template_manager.js
+│       │   └── shared/ (table, pagination, modal)
+│       ├── api_client/
+│       │   ├── index.js           # Fetch wrapper (JWT + 401)
+│       │   ├── auth.js, loans.js, payments.js, reports.js, templates.js
+│       ├── state_management/
+│       │   ├── store.js           # Observable store
+│       │   ├── auth_state.js, loan_state.js, report_state.js
+│       └── utils/
+│           ├── validators.js, formatters.js, error_handler.js, drag_drop.js
+│
+└── test/                          # pytest test suite
+    ├── conftest.py                # Shared fixtures (in-memory DB)
+    ├── test_integration_auth.py
+    ├── test_integration_loans.py
+    ├── test_integration_payments.py
+    ├── test_integration_reports.py
+    ├── test_integration_smoke.py  # Full E2E workflow
+    └── test_export_utils.py
+</pre>
+
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<h2>🔑 Key Design Decisions</h2>
+
+<div class="section-card">
+    <h3>1. Financial Precision</h3>
+    <p>All monetary calculations use Python's <code>decimal.Decimal</code> with <code>ROUND_HALF_UP</code>. This prevents floating-point drift that could accumulate over loan terms of 30+ years (360 payments). The amortization engine guarantees three properties: balance chain continuity, principal conservation, and equal non-final payments.</p>
+</div>
+
+<div class="section-card">
+    <h3>2. Loan Status State Machine</h3>
+    <p>Valid transitions are encoded as a directed graph: <code>Pending → Approved/Rejected</code>, <code>Approved → Active</code>, <code>Active → Delinquent/Default/Paid_Off</code>, <code>Delinquent → Active/Default</code>. Terminal states (Rejected, Paid_Off, Default) cannot transition further. Enforced at the service layer.</p>
+</div>
+
+<div class="section-card">
+    <h3>3. Security Layers</h3>
+    <ul>
+        <li>JWT tokens (HS256, 8-hour expiry) with <code>jti</code> claim for revocation via server-side blocklist</li>
+        <li>bcrypt password hashing with cost factor 12</li>
+        <li>All SQL uses parameterized queries (never string interpolation)</li>
+        <li>Rate limiting: 100 req/min per user, 10 login attempts/min per IP</li>
+        <li>Role-based access control: Portfolio Manager sees only own loans; Admin sees all</li>
+        <li>Frontend stores token in <code>sessionStorage</code> only (never localStorage)</li>
+    </ul>
+</div>
+
+<div class="section-card">
+    <h3>4. Template Access Control</h3>
+    <p><strong>Public templates</strong> are visible to all authenticated users. <strong>Private templates</strong> are visible only to their creator and Admins. Enforced at both SQL query level (efficient filtering) and service layer (authorization checks on GET/PATCH/DELETE).</p>
+</div>
+
+<div class="section-card">
+    <h3>5. Modular Architecture</h3>
+    <p>Both frontend and backend follow strict separation of concerns. Backend layers: Routes → Business Logic → Data Access → Database. Frontend layers: UI Components → State Management → API Client. Components never call the API directly; they dispatch state actions which trigger API calls.</p>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<h2>🚀 How to Run</h2>
+
+<div class="section-card">
+    <h3>Prerequisites</h3>
+    <ul>
+        <li>Python 3.11 or higher installed and available on PATH</li>
+        <li>A modern web browser (Chrome, Firefox, Edge)</li>
+    </ul>
+</div>
+
+<div class="section-card">
+    <h3>Step 1: Install Dependencies</h3>
+<pre>
+cd "d:\projects\loan calculator"
+pip install -r backend/requirements.txt
+</pre>
+</div>
+
+<div class="section-card">
+    <h3>Step 2: Initialize the Database</h3>
+<pre>
+python -m backend.data_access.init_db
+</pre>
+    <p>This creates a <code>loan_management.db</code> SQLite file in the project root with all tables, indexes, and seed configuration. Run this once on first setup, or anytime you want a fresh database (delete the <code>.db</code> file first).</p>
+</div>
+
+<div class="section-card">
+    <h3>Step 3: Start the Backend Server (Port 8000)</h3>
+<pre>
+python -m uvicorn backend.app:app --reload --port 8000
+</pre>
+    <p>The API is now running at <code>http://localhost:8000</code>.</p>
+    <p>Interactive Swagger docs: <a href="http://localhost:8000/api/docs">http://localhost:8000/api/docs</a></p>
+    <p><strong>Note:</strong> Use <code>python -m uvicorn</code> (not bare <code>uvicorn</code>) if uvicorn is not on your system PATH.</p>
+</div>
+
+<div class="section-card">
+    <h3>Step 4: Start the Frontend Server (Port 3000)</h3>
+    <p>Open a <strong>second terminal</strong> and run:</p>
+<pre>
+cd "d:\projects\loan calculator\src"
+python -m http.server 3000
+</pre>
+    <p>Open <a href="http://localhost:3000">http://localhost:3000</a> in your browser.</p>
+    <p>The frontend makes API calls to <code>http://localhost:8000</code> — both servers must be running simultaneously.</p>
+</div>
+
+<div class="section-card">
+    <h3>Quick Reference</h3>
+    <table>
+        <thead><tr><th>Service</th><th>Command</th><th>URL</th></tr></thead>
+        <tbody>
+            <tr><td>Backend API</td><td><code>python -m uvicorn backend.app:app --reload --port 8000</code></td><td><a href="http://localhost:8000/api/docs">localhost:8000/api/docs</a></td></tr>
+            <tr><td>Frontend</td><td><code>python -m http.server 3000</code> (from <code>src/</code>)</td><td><a href="http://localhost:3000">localhost:3000</a></td></tr>
+        </tbody>
+    </table>
+</div>
+
+<div class="section-card">
+    <h3>Reset Database (Fresh Start)</h3>
+    <p>To wipe all data and start fresh:</p>
+<pre>
+del loan_management.db
+python -m backend.data_access.init_db
+</pre>
+    <p>Then restart the backend server.</p>
+</div>
+
+<div class="section-card">
+    <h3>Run Tests</h3>
+<pre>
+cd "d:\projects\loan calculator"
+python -m pytest test/ -v
+</pre>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<h2>👤 User Roles</h2>
+
+<table>
+<thead><tr><th>Role</th><th>Capabilities</th></tr></thead>
+<tbody>
+    <tr><td><strong>Portfolio Manager</strong></td><td>End-to-end loan management: create, edit, process payments, change status, generate reports, manage templates. Can only access their own loans.</td></tr>
+    <tr><td><strong>Admin</strong></td><td>Full system access: all Portfolio Manager capabilities plus soft-delete loans, update system config, view/edit/delete all templates (including private ones from other users).</td></tr>
+</tbody>
+</table>
+
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<h2>📊 API Endpoints Overview</h2>
+
+<table>
+<thead><tr><th>Group</th><th>Method</th><th>Path</th><th>Description</th></tr></thead>
+<tbody>
+    <tr><td rowspan="4">Auth</td><td>POST</td><td>/api/v1/auth/login</td><td>Login, get JWT</td></tr>
+    <tr><td>POST</td><td>/api/v1/auth/logout</td><td>Revoke token</td></tr>
+    <tr><td>GET</td><td>/api/v1/auth/me</td><td>Current user profile</td></tr>
+    <tr><td>GET</td><td>/health</td><td>Health check</td></tr>
+    <tr><td rowspan="7">Loans</td><td>GET</td><td>/api/v1/loans</td><td>List (paginated, filtered, sorted)</td></tr>
+    <tr><td>POST</td><td>/api/v1/loans</td><td>Create loan</td></tr>
+    <tr><td>GET</td><td>/api/v1/loans/{id}</td><td>Loan detail</td></tr>
+    <tr><td>PATCH</td><td>/api/v1/loans/{id}</td><td>Edit loan</td></tr>
+    <tr><td>DELETE</td><td>/api/v1/loans/{id}</td><td>Soft-delete (Admin)</td></tr>
+    <tr><td>GET</td><td>/api/v1/loans/{id}/amortization</td><td>Amortization schedule</td></tr>
+    <tr><td>POST</td><td>/api/v1/loans/{id}/status</td><td>Change status</td></tr>
+    <tr><td rowspan="3">Payments</td><td>GET</td><td>/api/v1/loans/{id}/payments</td><td>List payments</td></tr>
+    <tr><td>POST</td><td>/api/v1/loans/{id}/payments</td><td>Record payment</td></tr>
+    <tr><td>GET</td><td>/api/v1/loans/{id}/payments/{pid}</td><td>Payment receipt</td></tr>
+    <tr><td rowspan="3">Reports</td><td>GET</td><td>/api/v1/reports/portfolio</td><td>Portfolio stats</td></tr>
+    <tr><td>GET</td><td>/api/v1/reports/export/csv</td><td>CSV download</td></tr>
+    <tr><td>GET</td><td>/api/v1/reports/export/xlsx</td><td>Excel download</td></tr>
+    <tr><td rowspan="5">Templates</td><td>GET</td><td>/api/v1/templates</td><td>List visible</td></tr>
+    <tr><td>POST</td><td>/api/v1/templates</td><td>Create</td></tr>
+    <tr><td>GET</td><td>/api/v1/templates/{id}</td><td>Detail</td></tr>
+    <tr><td>PATCH</td><td>/api/v1/templates/{id}</td><td>Update</td></tr>
+    <tr><td>DELETE</td><td>/api/v1/templates/{id}</td><td>Delete</td></tr>
+    <tr><td rowspan="2">Config</td><td>GET</td><td>/api/v1/config</td><td>List all settings</td></tr>
+    <tr><td>PATCH</td><td>/api/v1/config/{key}</td><td>Update (Admin)</td></tr>
+</tbody>
+</table>
+
+<p style="margin-top: 3rem; text-align: center; color: var(--gray-600); font-size: 0.85rem;">
+    Generated: June 2026 &nbsp;|&nbsp; Spec: <code>.kiro/specs/loan-management-system/</code>
+</p>
+
+</body>
+</html>

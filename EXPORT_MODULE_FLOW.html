@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Export Module Flow — Excel &amp; PDF</title>
+    <style>
+        :root {
+            --bg: #1a1a2e;
+            --surface: #16213e;
+            --surface-alt: #0f3460;
+            --accent: #e94560;
+            --accent-light: #ff6b6b;
+            --text: #eaeaea;
+            --text-muted: #a0a0b0;
+            --border: #2a2a4a;
+            --code-bg: #0d1b2a;
+            --success: #4ecdc4;
+            --warning: #f9ca24;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.7;
+            padding: 40px 20px;
+        }
+
+        .container {
+            max-width: 1100px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            font-size: 2.2rem;
+            color: var(--accent-light);
+            margin-bottom: 10px;
+            border-bottom: 3px solid var(--accent);
+            padding-bottom: 12px;
+        }
+
+        h2 {
+            font-size: 1.6rem;
+            color: var(--success);
+            margin-top: 40px;
+            margin-bottom: 16px;
+            padding-left: 12px;
+            border-left: 4px solid var(--success);
+        }
+
+        h3 {
+            font-size: 1.2rem;
+            color: var(--warning);
+            margin-top: 24px;
+            margin-bottom: 10px;
+        }
+
+        p, li {
+            color: var(--text-muted);
+            margin-bottom: 10px;
+        }
+
+        ul {
+            padding-left: 24px;
+            margin-bottom: 16px;
+        }
+
+        .subtitle {
+            font-size: 1rem;
+            color: var(--text-muted);
+            margin-bottom: 30px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 16px 0;
+            background: var(--surface);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        th, td {
+            padding: 12px 16px;
+            text-align: left;
+            border-bottom: 1px solid var(--border);
+        }
+
+        th {
+            background: var(--surface-alt);
+            color: var(--success);
+            font-weight: 600;
+        }
+
+        td code {
+            background: var(--code-bg);
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 0.9em;
+            color: var(--accent-light);
+        }
+
+        pre {
+            background: var(--code-bg);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 20px;
+            overflow-x: auto;
+            margin: 16px 0;
+            font-size: 0.88rem;
+            line-height: 1.6;
+        }
+
+        code {
+            font-family: 'Cascadia Code', 'Fira Code', 'Consolas', monospace;
+            color: var(--text);
+        }
+
+        .keyword { color: #c792ea; }
+        .function { color: #82aaff; }
+        .string { color: #c3e88d; }
+        .comment { color: #546e7a; font-style: italic; }
+        .variable { color: #f78c6c; }
+
+        .flow-section {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 28px;
+            margin: 20px 0;
+        }
+
+        .diagram-box {
+            background: var(--code-bg);
+            border: 2px solid var(--surface-alt);
+            border-radius: 10px;
+            padding: 24px;
+            margin: 20px 0;
+            font-family: 'Cascadia Code', 'Fira Code', monospace;
+            font-size: 0.85rem;
+            white-space: pre;
+            overflow-x: auto;
+            line-height: 1.5;
+            color: var(--text-muted);
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .badge-lib { background: #2d4a3e; color: #4ecdc4; }
+        .badge-frontend { background: #4a2d3e; color: #ff6b9d; }
+        .badge-backend { background: #2d3a4a; color: #82aaff; }
+
+        .key-libs {
+            display: flex;
+            gap: 16px;
+            flex-wrap: wrap;
+            margin-top: 16px;
+        }
+
+        .key-libs .lib-card {
+            background: var(--surface-alt);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 14px 20px;
+            flex: 1;
+            min-width: 200px;
+        }
+
+        .lib-card strong {
+            color: var(--success);
+            display: block;
+            margin-bottom: 4px;
+        }
+
+        .lib-card span {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+
+        .step-number {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 28px;
+            height: 28px;
+            background: var(--accent);
+            color: white;
+            border-radius: 50%;
+            font-size: 0.85rem;
+            font-weight: 700;
+            margin-right: 10px;
+        }
+
+        .file-path {
+            background: var(--code-bg);
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            padding: 2px 8px;
+            font-family: monospace;
+            font-size: 0.85rem;
+            color: var(--warning);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Export Module Flow — Excel &amp; PDF</h1>
+        <p class="subtitle">How the Loan Calculator exports data to <strong>.xlsx</strong> (Excel) and <strong>.pdf</strong> formats, end to end.</p>
+
+        <div class="key-libs">
+            <div class="lib-card">
+                <strong>openpyxl</strong>
+                <span>.xlsx generation with bold headers &amp; auto-sized columns</span>
+            </div>
+            <div class="lib-card">
+                <strong>fpdf2</strong>
+                <span>Lightweight PDF generation with table layout (landscape A4)</span>
+            </div>
+            <div class="lib-card">
+                <strong>apiDownload (frontend)</strong>
+                <span>Blob fetch → object URL → &lt;a&gt;.click() browser download</span>
+            </div>
+        </div>
+
+        <!-- ═══════════════════════════════════════════════════════════ -->
+        <h2>Excel (.xlsx) Export Flow</h2>
+
+        <div class="flow-section">
+            <h3><span class="step-number">1</span>Frontend Trigger</h3>
+            <p>
+                <span class="file-path">src/js/api_client/reports.js</span> exposes two functions:
+            </p>
+            <ul>
+                <li><code>exportXLSX(params)</code> — portfolio-level loan list export</li>
+                <li><code>exportMonthlyProjectionXLSX(borrowerId)</code> — per-borrower monthly projection</li>
+            </ul>
+            <p>Both call <code>apiDownload(path, filename)</code> from <span class="file-path">src/js/api_client/index.js</span>:</p>
+            <pre><code><span class="keyword">export async function</span> <span class="function">apiDownload</span>(path, filename) {
+    <span class="keyword">const</span> response = <span class="keyword">await</span> <span class="function">fetch</span>(<span class="string">`${API_BASE}${path}`</span>, { headers });
+
+    <span class="keyword">const</span> blob = <span class="keyword">await</span> response.<span class="function">blob</span>();
+
+    <span class="comment">// Trigger browser download</span>
+    <span class="keyword">const</span> url = URL.<span class="function">createObjectURL</span>(blob);
+    <span class="keyword">const</span> a = document.<span class="function">createElement</span>(<span class="string">'a'</span>);
+    a.href = url;
+    a.download = filename;
+    a.<span class="function">click</span>();
+}</code></pre>
+
+            <h3><span class="step-number">2</span>Backend Route Handler</h3>
+            <p><span class="file-path">backend/api_server/report_routes.py</span></p>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Endpoint</th>
+                        <th>Handler</th>
+                        <th>Auth Required</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><code>GET /api/v1/reports/export/xlsx</code></td>
+                        <td><code>export_xlsx()</code></td>
+                        <td>Any authenticated user</td>
+                    </tr>
+                    <tr>
+                        <td><code>GET /api/v1/reports/borrower/{id}/monthly-projection/export/xlsx</code></td>
+                        <td><code>export_monthly_projection_xlsx()</code></td>
+                        <td>PORTFOLIO_MANAGER role</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <h3><span class="step-number">3</span>Business Logic / Data Preparation</h3>
+            <p><strong>Portfolio export:</strong></p>
+            <ul>
+                <li>Route calls <code>report_service.export_xlsx(session, user_id, role, loan_ids, columns)</code></li>
+                <li><span class="file-path">backend/business_logic/report_service.py</span> fetches loans via <code>_fetch_loans_for_export()</code> (SQL through <code>loan_repo</code>)</li>
+                <li>Delegates byte generation to <code>export_utils.to_xlsx(rows, columns)</code></li>
+            </ul>
+            <p><strong>Monthly projection export:</strong></p>
+            <ul>
+                <li>Route calls <code>_generate_projection_data(borrower_id, session)</code></li>
+                <li>Assembles <code>LoanSummary</code> + <code>AccrualPeriod</code> objects</li>
+                <li>Invokes <code>generate_monthly_projection()</code> from portfolio calc engine</li>
+                <li>Passes resulting dicts to <code>export_utils.to_xlsx(rows, columns)</code></li>
+            </ul>
+
+            <h3><span class="step-number">4</span>File Generation — <code>export_utils.to_xlsx()</code></h3>
+            <p><span class="file-path">backend/utils/export_utils.py</span></p>
+            <pre><code><span class="keyword">from</span> openpyxl <span class="keyword">import</span> Workbook
+<span class="keyword">from</span> openpyxl.styles <span class="keyword">import</span> Font
+
+<span class="keyword">def</span> <span class="function">to_xlsx</span>(rows, columns) -> bytes:
+    wb = <span class="function">Workbook</span>()
+    ws = wb.active
+    ws.title = <span class="string">"Loans Export"</span>
+
+    <span class="comment"># Row 1: bold headers</span>
+    bold_font = <span class="function">Font</span>(bold=<span class="variable">True</span>)
+    <span class="keyword">for</span> col_idx, col_name <span class="keyword">in</span> <span class="function">enumerate</span>(columns, start=<span class="variable">1</span>):
+        cell = ws.<span class="function">cell</span>(row=<span class="variable">1</span>, column=col_idx, value=col_name)
+        cell.font = bold_font
+
+    <span class="comment"># Row 2+: data rows</span>
+    <span class="keyword">for</span> row_idx, row <span class="keyword">in</span> <span class="function">enumerate</span>(rows, start=<span class="variable">2</span>):
+        <span class="keyword">for</span> col_idx, col_name <span class="keyword">in</span> <span class="function">enumerate</span>(columns, start=<span class="variable">1</span>):
+            ws.<span class="function">cell</span>(row=row_idx, column=col_idx, value=row.get(col_name, <span class="string">""</span>))
+
+    <span class="comment"># Auto-size columns (min width 12)</span>
+    <span class="keyword">for</span> col_idx, col_name <span class="keyword">in</span> <span class="function">enumerate</span>(columns, start=<span class="variable">1</span>):
+        col_letter = ws.<span class="function">cell</span>(row=<span class="variable">1</span>, column=col_idx).column_letter
+        ws.column_dimensions[col_letter].width = <span class="function">max</span>(<span class="function">len</span>(<span class="function">str</span>(col_name)) + <span class="variable">4</span>, <span class="variable">12</span>)
+
+    <span class="comment"># Save to bytes</span>
+    output = io.<span class="function">BytesIO</span>()
+    wb.<span class="function">save</span>(output)
+    <span class="keyword">return</span> output.<span class="function">getvalue</span>()</code></pre>
+
+            <p>The route wraps the bytes in a <code>StreamingResponse</code> with:</p>
+            <ul>
+                <li><code>media_type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet</code></li>
+                <li><code>Content-Disposition: attachment; filename=loans_export_YYYYMMDD_HHMMSS.xlsx</code></li>
+            </ul>
+        </div>
+
+        <!-- ═══════════════════════════════════════════════════════════ -->
+        <h2>PDF Export Flow</h2>
+
+        <div class="flow-section">
+            <h3><span class="step-number">1</span>Frontend Trigger</h3>
+            <p><span class="file-path">src/js/api_client/reports.js</span></p>
+            <pre><code><span class="keyword">export async function</span> <span class="function">exportMonthlyProjectionPDF</span>(borrowerId) {
+    <span class="keyword">const</span> timestamp = <span class="keyword">new</span> <span class="function">Date</span>().toISOString().replace(<span class="string">/[:.]/g</span>, <span class="string">'-'</span>).slice(<span class="variable">0</span>, <span class="variable">19</span>);
+    <span class="keyword">return</span> <span class="function">apiDownload</span>(
+        <span class="string">`/borrowers/${borrowerId}/monthly-projection/export/pdf`</span>,
+        <span class="string">`monthly_projection_${borrowerId}_${timestamp}.pdf`</span>
+    );
+}</code></pre>
+            <p>Same blob-download mechanism as the Excel export (fetch → blob → &lt;a&gt;.click).</p>
+
+            <h3><span class="step-number">2</span>Backend Route Handler</h3>
+            <p><span class="file-path">backend/api_server/report_routes.py</span></p>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Endpoint</th>
+                        <th>Handler</th>
+                        <th>Auth Required</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><code>GET /api/v1/reports/borrower/{id}/monthly-projection/export/pdf</code></td>
+                        <td><code>export_monthly_projection_pdf()</code></td>
+                        <td>PORTFOLIO_MANAGER role</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <h3><span class="step-number">3</span>Data Preparation</h3>
+            <p>Identical to the Excel projection path — calls <code>_generate_projection_data(borrower_id, session)</code> to produce the list of row dicts with columns:</p>
+            <ul>
+                <li>month_year, opening_balance, principal_added, principal_removed</li>
+                <li>interest_accrued, interest_capitalized, closing_balance</li>
+                <li>projected_future_value, portfolio_maturity_date</li>
+            </ul>
+
+            <h3><span class="step-number">4</span>File Generation — <code>_generate_projection_pdf()</code></h3>
+            <p>Inline in <span class="file-path">backend/api_server/report_routes.py</span>, using <strong>fpdf2</strong>:</p>
+            <pre><code><span class="keyword">from</span> fpdf <span class="keyword">import</span> FPDF
+
+<span class="keyword">def</span> <span class="function">_generate_projection_pdf</span>(rows: list) -> bytes:
+    pdf = <span class="function">FPDF</span>(orientation=<span class="string">"L"</span>, unit=<span class="string">"mm"</span>, format=<span class="string">"A4"</span>)
+    pdf.<span class="function">set_auto_page_break</span>(auto=<span class="variable">True</span>, margin=<span class="variable">15</span>)
+    pdf.<span class="function">add_page</span>()
+
+    <span class="comment"># Title</span>
+    pdf.<span class="function">set_font</span>(<span class="string">"Helvetica"</span>, <span class="string">"B"</span>, <span class="variable">14</span>)
+    pdf.<span class="function">cell</span>(<span class="variable">0</span>, <span class="variable">10</span>, <span class="string">"Monthly Projection Report"</span>, align=<span class="string">"C"</span>)
+    pdf.<span class="function">ln</span>(<span class="variable">5</span>)
+
+    <span class="comment"># Table header (bold, bordered)</span>
+    pdf.<span class="function">set_font</span>(<span class="string">"Helvetica"</span>, <span class="string">"B"</span>, <span class="variable">7</span>)
+    col_widths = [<span class="variable">22, 30, 28, 28, 28, 30, 30, 35, 35</span>]
+
+    <span class="keyword">for</span> i, header <span class="keyword">in</span> <span class="function">enumerate</span>(_MONTHLY_PROJECTION_HEADERS):
+        pdf.<span class="function">cell</span>(col_widths[i], <span class="variable">8</span>, header, border=<span class="variable">1</span>, align=<span class="string">"C"</span>)
+    pdf.<span class="function">ln</span>()
+
+    <span class="comment"># Table rows</span>
+    pdf.<span class="function">set_font</span>(<span class="string">"Helvetica"</span>, <span class="string">""</span>, <span class="variable">7</span>)
+    <span class="keyword">for</span> row <span class="keyword">in</span> rows:
+        values = [row.get(col, <span class="string">""</span>) <span class="keyword">for</span> col <span class="keyword">in</span> _MONTHLY_PROJECTION_COLUMNS]
+        <span class="keyword">for</span> i, value <span class="keyword">in</span> <span class="function">enumerate</span>(values):
+            pdf.<span class="function">cell</span>(col_widths[i], <span class="variable">7</span>, <span class="function">str</span>(value), border=<span class="variable">1</span>, align=<span class="string">"C"</span>)
+        pdf.<span class="function">ln</span>()
+
+    <span class="keyword">return</span> pdf.<span class="function">output</span>()  <span class="comment"># returns bytes</span></code></pre>
+
+            <p>The route wraps the bytes in a <code>StreamingResponse</code> with:</p>
+            <ul>
+                <li><code>media_type: application/pdf</code></li>
+                <li><code>Content-Disposition: attachment; filename=monthly_projection_{id}_YYYYMMDD_HHMMSS.pdf</code></li>
+            </ul>
+        </div>
+
+        <!-- ═══════════════════════════════════════════════════════════ -->
+        <h2>Architecture Diagram</h2>
+
+        <div class="diagram-box">
+UI Button click
+  └─► apiDownload(path, filename)            <span style="color:#4ecdc4;">[fetch + blob → &lt;a&gt;.click()]</span>
+        │
+        ▼ HTTP GET (with Bearer token)
+  ┌───────────────────────────────────────────────────────────────┐
+  │  FastAPI route  <span style="color:#f9ca24;">report_routes.py</span>                               │
+  │                                                               │
+  │  ┌─ /reports/export/xlsx ─────────────────────────────────┐   │
+  │  │   report_service.export_xlsx()                         │   │
+  │  │     └── _fetch_loans_for_export() → loan_repo (SQL)    │   │
+  │  │     └── export_utils.<span style="color:#82aaff;">to_xlsx</span>()  ← <span style="color:#4ecdc4;">openpyxl</span>             │   │
+  │  └────────────────────────────────────────────────────────┘   │
+  │                                                               │
+  │  ┌─ /borrower/{id}/monthly-projection/export/xlsx ────────┐   │
+  │  │   _generate_projection_data()                          │   │
+  │  │     └── borrower_repo + accrual_ledger_repo (SQL)      │   │
+  │  │     └── generate_monthly_projection() (calc engine)    │   │
+  │  │   export_utils.<span style="color:#82aaff;">to_xlsx</span>()  ← <span style="color:#4ecdc4;">openpyxl</span>                   │   │
+  │  └────────────────────────────────────────────────────────┘   │
+  │                                                               │
+  │  ┌─ /borrower/{id}/monthly-projection/export/pdf ─────────┐   │
+  │  │   _generate_projection_data()                          │   │
+  │  │     └── (same data pipeline as xlsx)                   │   │
+  │  │   _generate_projection_pdf()  ← <span style="color:#c792ea;">fpdf2</span>                  │   │
+  │  └────────────────────────────────────────────────────────┘   │
+  └───────────────────────────────────────────────────────────────┘
+        │
+        ▼ StreamingResponse (bytes + Content-Disposition: attachment)
+  Browser saves file to disk</div>
+
+        <!-- ═══════════════════════════════════════════════════════════ -->
+        <h2>File Inventory</h2>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>File</th>
+                    <th>Role</th>
+                    <th>Layer</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><code>src/js/api_client/reports.js</code></td>
+                    <td>Frontend API functions (exportXLSX, exportPDF, etc.)</td>
+                    <td><span class="badge badge-frontend">Frontend</span></td>
+                </tr>
+                <tr>
+                    <td><code>src/js/api_client/index.js</code></td>
+                    <td><code>apiDownload()</code> — blob fetch + browser download trigger</td>
+                    <td><span class="badge badge-frontend">Frontend</span></td>
+                </tr>
+                <tr>
+                    <td><code>src/js/ui_components/monthly_report.js</code></td>
+                    <td>UI buttons wiring (Export to Excel / Export to PDF)</td>
+                    <td><span class="badge badge-frontend">Frontend</span></td>
+                </tr>
+                <tr>
+                    <td><code>backend/api_server/report_routes.py</code></td>
+                    <td>Route handlers + PDF generation logic</td>
+                    <td><span class="badge badge-backend">Backend</span></td>
+                </tr>
+                <tr>
+                    <td><code>backend/business_logic/report_service.py</code></td>
+                    <td>Portfolio data fetch + delegates to export_utils</td>
+                    <td><span class="badge badge-backend">Backend</span></td>
+                </tr>
+                <tr>
+                    <td><code>backend/utils/export_utils.py</code></td>
+                    <td><code>to_csv()</code> and <code>to_xlsx()</code> byte generators</td>
+                    <td><span class="badge badge-backend">Backend</span></td>
+                </tr>
+                <tr>
+                    <td><code>backend/requirements.txt</code></td>
+                    <td>Dependencies: <code>openpyxl==3.1.2</code>, <code>fpdf2==2.7.9</code></td>
+                    <td><span class="badge badge-lib">Config</span></td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</body>
+</html>

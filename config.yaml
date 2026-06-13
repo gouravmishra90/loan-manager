@@ -1,0 +1,12 @@
+# Loan Management System — configuration file
+# Values here are overridden by environment variables of the same name.
+
+DATABASE_URL: "sqlite:///./loan_management.db"
+JWT_SECRET: "change-me-in-production"
+JWT_EXPIRE_HOURS: 8
+RATE_LIMIT_PER_MIN: 100
+PORT: 8000
+DEBUG: false
+CORS_ORIGINS:
+  - "http://localhost:3000"
+  - "http://localhost:8000"

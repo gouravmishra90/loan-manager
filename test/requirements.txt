@@ -1,0 +1,4 @@
+# Python dependencies for Loan Calculator project
+openpyxl>=3.1.0
+pandas>=3.0.0
+numpy>=2.0.0
