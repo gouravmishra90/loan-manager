@@ -74,8 +74,8 @@ def run_migrations(conn) -> None:
 
     # Migration: Add portfolio-level columns to borrowers table
     portfolio_columns = [
-        ("portfolio_interest_rate", "DECIMAL(8,4) DEFAULT 6.5"),
-        ("portfolio_interest_rate_frequency", "VARCHAR(10) DEFAULT 'ANNUAL'"),
+        ("portfolio_interest_rate", "DECIMAL(8,4) DEFAULT NULL"),
+        ("portfolio_interest_rate_frequency", "VARCHAR(10) DEFAULT NULL"),
         ("portfolio_start_date", "DATE"),
         ("portfolio_end_date", "DATE"),
         ("portfolio_status", "VARCHAR(20) DEFAULT 'Active'"),
@@ -86,6 +86,23 @@ def run_migrations(conn) -> None:
             if not _column_exists(conn, "borrowers", col_name):
                 conn.execute(text(f"ALTER TABLE borrowers ADD COLUMN {col_name} {col_type}"))
                 migrations_applied.append(f"Added {col_name} column to borrowers table")
+
+    # Migration: Clear hardcoded default portfolio_interest_rate (6.5) for borrowers
+    # that were never explicitly configured — so loan-level rates are used instead.
+    if _table_exists(conn, "borrowers") and _column_exists(conn, "borrowers", "portfolio_interest_rate"):
+        # Only reset borrowers whose portfolio rate matches the old default (6.5/ANNUAL)
+        # and have NO explicit metadata edits (no portfolio_start_date set)
+        result = conn.execute(text("""
+            UPDATE borrowers
+            SET portfolio_interest_rate = NULL,
+                portfolio_interest_rate_frequency = NULL
+            WHERE portfolio_interest_rate = 6.5
+              AND (portfolio_interest_rate_frequency = 'ANNUAL' OR portfolio_interest_rate_frequency IS NULL)
+              AND portfolio_start_date IS NULL
+              AND portfolio_end_date IS NULL
+        """))
+        if result.rowcount > 0:
+            migrations_applied.append(f"Cleared default portfolio rate for {result.rowcount} borrowers (now uses loan-level rates)")
 
     # Migration: Create portfolio_events table if it doesn't exist
     if not _table_exists(conn, "portfolio_events"):
@@ -159,6 +176,27 @@ def run_migrations(conn) -> None:
     if _table_exists(conn, "portfolio_payments") and not _column_exists(conn, "portfolio_payments", "is_deleted"):
         conn.execute(text("ALTER TABLE portfolio_payments ADD COLUMN is_deleted BOOLEAN NOT NULL DEFAULT FALSE"))
         migrations_applied.append("Added is_deleted column to portfolio_payments table")
+
+    # Migration: Add managed_by column to borrowers table (portfolio manager ownership)
+    if _table_exists(conn, "borrowers") and not _column_exists(conn, "borrowers", "managed_by"):
+        conn.execute(text("ALTER TABLE borrowers ADD COLUMN managed_by INTEGER REFERENCES users(user_id)"))
+        migrations_applied.append("Added managed_by column to borrowers table")
+        # Populate managed_by from the most common portfolio_manager_id on each borrower's loans
+        # (pick the manager with the most loans for each borrower)
+        conn.execute(text("""
+            UPDATE borrowers
+            SET managed_by = (
+                SELECT portfolio_manager_id
+                FROM loans
+                WHERE loans.borrower_id = borrowers.borrower_id
+                  AND loans.is_deleted = FALSE
+                GROUP BY portfolio_manager_id
+                ORDER BY COUNT(*) DESC
+                LIMIT 1
+            )
+            WHERE managed_by IS NULL
+        """))
+        migrations_applied.append("Populated managed_by from most frequent portfolio_manager_id per borrower")
 
     if migrations_applied:
         for msg in migrations_applied:

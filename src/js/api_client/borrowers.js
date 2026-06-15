@@ -53,3 +53,13 @@ export async function createBorrower(data) {
 export async function getLatestRate(id) {
     return apiRequest('GET', `/borrowers/${id}/latest-rate`);
 }
+
+/**
+ * Permanently delete a borrower and all associated records.
+ * Requires ADMIN role.
+ * @param {number} id - Borrower ID
+ * @returns {Promise<{data: object|null, error: object|null}>}
+ */
+export async function deleteBorrower(id) {
+    return apiRequest('DELETE', `/borrowers/${id}`);
+}

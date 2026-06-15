@@ -454,6 +454,16 @@ python -m http.server 3000
 </div>
 
 <div class="section-card">
+    <h3>Alternate: Start Frontend with BrowserSync (Live Reload)</h3>
+    <p>If you have <a href="https://browsersync.io/">BrowserSync</a> installed globally (<code>npm install -g browser-sync</code>), you can use it from <strong>Git Bash</strong> for automatic live reloading on file changes:</p>
+<pre>
+cd /d/projects/loan\ calculator/src
+browser-sync start --server --files "**/*.html, **/*.css, **/*.js"
+</pre>
+    <p>BrowserSync will open the browser automatically, serve files on <code>http://localhost:3000</code> (default), and refresh the page whenever HTML, CSS, or JS files change.</p>
+</div>
+
+<div class="section-card">
     <h3>Quick Reference</h3>
     <table>
         <thead><tr><th>Service</th><th>Command</th><th>URL</th></tr></thead>

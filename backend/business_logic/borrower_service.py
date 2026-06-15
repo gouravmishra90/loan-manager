@@ -248,13 +248,14 @@ def get_portfolio_with_fv(session, borrower_id: int) -> dict:
 
 # ── Public service functions ──────────────────────────────────────────────────
 
-def create_borrower(session, payload: CreateBorrowerDTO) -> Borrower:
+def create_borrower(session, payload: CreateBorrowerDTO, managed_by: Optional[int] = None) -> Borrower:
     """
     Validate and create a new borrower record.
 
     Args:
-        session: Active SQLAlchemy session.
-        payload: CreateBorrowerDTO with borrower details.
+        session:    Active SQLAlchemy session.
+        payload:    CreateBorrowerDTO with borrower details.
+        managed_by: User ID of the portfolio manager who owns this borrower.
 
     Raises:
         HTTPException(400): if borrower_name is empty.
@@ -277,6 +278,7 @@ def create_borrower(session, payload: CreateBorrowerDTO) -> Borrower:
         "email": payload.email,
         "phone": payload.phone,
         "address": payload.address,
+        "managed_by": managed_by,
     }
 
     return borrower_repo.create(session, data)
@@ -286,6 +288,7 @@ def select_or_create_borrower(
     session,
     borrower_id: Optional[int],
     borrower_data: dict,
+    managed_by: Optional[int] = None,
 ) -> Borrower:
     """
     Select an existing borrower or create a new one.
@@ -296,13 +299,14 @@ def select_or_create_borrower(
         - Return the updated borrower
 
     If borrower_id is None:
-        - Create a new borrower from borrower_data
+        - Create a new borrower from borrower_data, assigned to managed_by
         - Return the new borrower
 
     Args:
         session:       Active SQLAlchemy session.
         borrower_id:   Existing borrower ID (or None for new).
         borrower_data: Dict with borrower fields (borrower_name, email, phone, address).
+        managed_by:    User ID of the portfolio manager creating the borrower.
 
     Raises:
         HTTPException(404): if borrower_id is provided but not found.
@@ -349,7 +353,7 @@ def select_or_create_borrower(
             phone=borrower_data.get("phone"),
             address=borrower_data.get("address"),
         )
-        return create_borrower(session, dto)
+        return create_borrower(session, dto, managed_by=managed_by)
 
 
 def search_borrowers(session, query: str) -> list:
@@ -373,13 +377,15 @@ def list_borrower_portfolios(
     page: int = 1,
     page_size: int = 25,
     search_query: str = None,
+    managed_by: Optional[int] = None,
 ) -> PagedResult:
     """
     List borrower portfolios with computed Future Value.
 
+    If managed_by is set (PORTFOLIO_MANAGER), only returns that manager's borrowers.
     Returns PagedResult with BorrowerPortfolio items that include FV.
     """
-    result = borrower_repo.list_portfolios(session, page, page_size, search_query)
+    result = borrower_repo.list_portfolios(session, page, page_size, search_query, managed_by=managed_by)
 
     # Calculate FV for each borrower portfolio
     for portfolio in result.items:

@@ -214,6 +214,7 @@ function attachCreateFormHandler(formEl, onSuccess) {
             interest_rate_frequency: formData.interest_rate_frequency,
             loan_term_months: Math.max(termMonths, 1),
             start_date: formData.start_date,
+            end_date: formData.end_date,
         };
 
         // Add optional borrower fields

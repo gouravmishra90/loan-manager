@@ -80,20 +80,21 @@ def create(session: Session, data: dict) -> Borrower:
     Insert a new borrower record.
 
     Required keys in data: borrower_name
-    Optional keys: email, phone, address
+    Optional keys: email, phone, address, managed_by
 
     Returns the newly created Borrower.
     """
     result = session.execute(
         text("""
-            INSERT INTO borrowers (borrower_name, email, phone, address)
-            VALUES (:borrower_name, :email, :phone, :address)
+            INSERT INTO borrowers (borrower_name, email, phone, address, managed_by, portfolio_interest_rate, portfolio_interest_rate_frequency)
+            VALUES (:borrower_name, :email, :phone, :address, :managed_by, NULL, NULL)
         """),
         {
             "borrower_name": data["borrower_name"],
             "email": data.get("email"),
             "phone": data.get("phone"),
             "address": data.get("address"),
+            "managed_by": data.get("managed_by"),
         },
     )
     new_id = result.lastrowid
@@ -132,6 +133,67 @@ def update(session: Session, borrower_id: int, data: dict) -> Borrower:
         params,
     )
     return get_by_id(session, borrower_id)
+
+
+def delete_cascade(session: Session, borrower_id: int) -> None:
+    """
+    Hard-delete a borrower and ALL associated records from the database.
+
+    Deletes from: loan_notes (via loan_ids), loans, portfolio_events,
+    portfolio_payments, accrual_ledger, portfolio_amortization, borrowers.
+
+    Does NOT commit — the caller owns the transaction.
+    """
+    # Get all loan_ids for this borrower (needed for loan_notes cleanup)
+    loan_rows = session.execute(
+        text("SELECT loan_id FROM loans WHERE borrower_id = :bid"),
+        {"bid": borrower_id},
+    ).fetchall()
+    loan_ids = [r.loan_id for r in loan_rows]
+
+    # Delete loan_notes for all loans belonging to this borrower
+    if loan_ids:
+        for lid in loan_ids:
+            session.execute(
+                text("DELETE FROM loan_notes WHERE loan_id = :lid"),
+                {"lid": lid},
+            )
+
+    # Delete loans
+    session.execute(
+        text("DELETE FROM loans WHERE borrower_id = :bid"),
+        {"bid": borrower_id},
+    )
+
+    # Delete portfolio_events
+    session.execute(
+        text("DELETE FROM portfolio_events WHERE borrower_id = :bid"),
+        {"bid": borrower_id},
+    )
+
+    # Delete portfolio_payments
+    session.execute(
+        text("DELETE FROM portfolio_payments WHERE borrower_id = :bid"),
+        {"bid": borrower_id},
+    )
+
+    # Delete accrual_ledger
+    session.execute(
+        text("DELETE FROM accrual_ledger WHERE borrower_id = :bid"),
+        {"bid": borrower_id},
+    )
+
+    # Delete portfolio_amortization
+    session.execute(
+        text("DELETE FROM portfolio_amortization WHERE borrower_id = :bid"),
+        {"bid": borrower_id},
+    )
+
+    # Delete the borrower record itself
+    session.execute(
+        text("DELETE FROM borrowers WHERE borrower_id = :bid"),
+        {"bid": borrower_id},
+    )
 
 
 def search(session: Session, query: str, limit: int = 20) -> list:
@@ -242,19 +304,27 @@ def get_loans_for_borrower(session: Session, borrower_id: int) -> list:
     return rows
 
 
-def list_portfolios(session: Session, page: int = 1, page_size: int = 25, search_query: str = None) -> PagedResult:
+def list_portfolios(session: Session, page: int = 1, page_size: int = 25, search_query: str = None, managed_by: int = None) -> PagedResult:
     """
     Return a paginated list of borrower portfolios with computed stats.
 
     Each entry includes: borrower info + total_principal, active_loan_count,
     current rate, start/end dates.
+
+    If managed_by is provided, only returns borrowers owned by that manager.
     """
-    where_clause = ""
+    where_parts = []
     params = {"limit": page_size, "offset": (page - 1) * page_size}
 
     if search_query:
-        where_clause = "WHERE b.borrower_name LIKE :search"
+        where_parts.append("b.borrower_name LIKE :search")
         params["search"] = f"%{search_query}%"
+
+    if managed_by is not None:
+        where_parts.append("b.managed_by = :managed_by")
+        params["managed_by"] = managed_by
+
+    where_clause = ("WHERE " + " AND ".join(where_parts)) if where_parts else ""
 
     # Count
     count_sql = f"SELECT COUNT(*) FROM borrowers b {where_clause}"
@@ -452,7 +522,7 @@ def get_portfolio_state(session: Session, borrower_id: int) -> Optional[dict]:
     return {
         "borrower_id": row.borrower_id,
         "portfolio_interest_rate": float(row.portfolio_interest_rate) if row.portfolio_interest_rate is not None else None,
-        "portfolio_interest_rate_frequency": row.portfolio_interest_rate_frequency or "ANNUAL",
+        "portfolio_interest_rate_frequency": row.portfolio_interest_rate_frequency if row.portfolio_interest_rate_frequency else None,
         "portfolio_start_date": row.portfolio_start_date,
         "portfolio_end_date": row.portfolio_end_date,
         "portfolio_status": row.portfolio_status,

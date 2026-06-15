@@ -108,7 +108,19 @@ def _process_event_pipeline(
 
     # ── Step 1: Retrieve last accrual entry ────────────────────────────────
     portfolio_state = borrower_repo.get_portfolio_state(session, borrower_id)
-    annual_rate = Decimal(str(portfolio_state["portfolio_interest_rate"]))
+    portfolio_rate = portfolio_state["portfolio_interest_rate"] if portfolio_state else None
+
+    if portfolio_rate is not None:
+        annual_rate = Decimal(str(portfolio_rate))
+    else:
+        # Fallback: use the most recent loan's rate for this borrower
+        stats = borrower_repo.get_portfolio_stats(session, borrower_id)
+        rate_from_loan = stats["current_rate"] if stats and stats.get("current_rate") is not None else 0
+        annual_rate = Decimal(str(rate_from_loan))
+        rate_freq = stats.get("current_rate_frequency", "ANNUAL") if stats else "ANNUAL"
+        if rate_freq == "MONTHLY":
+            annual_rate = annual_rate * Decimal("12")
+
     daily_rate = compute_daily_rate(annual_rate)
 
     ledger = accrual_ledger_repo.get_ledger(session, borrower_id)
@@ -247,7 +259,17 @@ def _regenerate_schedule(session, borrower_id: int) -> None:
         end_date = end_date_raw
 
     principal = Decimal(str(portfolio_state["outstanding_principal"]))
-    annual_rate = Decimal(str(portfolio_state["portfolio_interest_rate"]))
+    portfolio_rate = portfolio_state["portfolio_interest_rate"] if portfolio_state else None
+
+    if portfolio_rate is not None:
+        annual_rate = Decimal(str(portfolio_rate))
+    else:
+        stats = borrower_repo.get_portfolio_stats(session, borrower_id)
+        rate_from_loan = stats["current_rate"] if stats and stats.get("current_rate") is not None else 0
+        annual_rate = Decimal(str(rate_from_loan))
+        rate_freq = stats.get("current_rate_frequency", "ANNUAL") if stats else "ANNUAL"
+        if rate_freq == "MONTHLY":
+            annual_rate = annual_rate * Decimal("12")
 
     # Retrieve all events for schedule generation (excluding deleted loan events)
     events = portfolio_event_repo.list_active_events(session, borrower_id)
@@ -489,7 +511,20 @@ def record_portfolio_event(
 
     # ── Pre-pipeline validations that need current state ──────────────────
     portfolio_state = borrower_repo.get_portfolio_state(session, borrower_id)
-    annual_rate = Decimal(str(portfolio_state["portfolio_interest_rate"]))
+    portfolio_rate = portfolio_state["portfolio_interest_rate"] if portfolio_state else None
+
+    if portfolio_rate is not None:
+        annual_rate = Decimal(str(portfolio_rate))
+    else:
+        # Fallback: use the most recent loan's rate for this borrower
+        stats = borrower_repo.get_portfolio_stats(session, borrower_id)
+        rate_from_loan = stats["current_rate"] if stats and stats.get("current_rate") is not None else 0
+        annual_rate = Decimal(str(rate_from_loan))
+        # Convert monthly rate to annual if needed
+        rate_freq = stats.get("current_rate_frequency", "ANNUAL") if stats else "ANNUAL"
+        if rate_freq == "MONTHLY":
+            annual_rate = annual_rate * Decimal("12")
+
     daily_rate = compute_daily_rate(annual_rate)
 
     # Get current principal (from last accrual or borrower record)
@@ -655,30 +690,50 @@ def get_portfolio_amortization(session, borrower_id: int) -> List[dict]:
     return portfolio_amort_repo.get_schedule(session, borrower_id)
 
 
-def get_dashboard_portfolios(session) -> dict:
+def get_dashboard_portfolios(session, managed_by: int = None) -> dict:
     """
-    Return all active portfolios with their current_value and the aggregate
+    Return portfolios with their current_value and the aggregate
     sum of all current_values.
 
-    For each portfolio, computes current_value dynamically using compute_current_value.
-    The last_event_date is determined by the most recent portfolio_event for that
-    borrower, falling back to portfolio_start_date. If neither exists, current_value
-    equals outstanding_principal.
+    If managed_by is provided, only returns borrowers owned by that manager.
+
+    current_value is computed using the period projection engine (generate_period_projection),
+    which is the same method used on the individual borrower portfolio page.
+    This ensures the Dashboard Portfolio Value matches the sum of individual
+    borrower Current Values.
 
     Returns dict with:
         - 'portfolios': list of portfolio dicts each including 'current_value'
         - 'total_current_value': Decimal sum of all portfolio current_values
     """
-    # ── Fetch all portfolios ordered by borrower_name ─────────────────────
-    rows = session.execute(
-        sa_text("""
-            SELECT borrower_id, portfolio_display_id, borrower_name,
-                   outstanding_principal, portfolio_interest_rate,
-                   portfolio_status, portfolio_start_date
-            FROM borrowers
-            ORDER BY borrower_name ASC
-        """)
-    ).fetchall()
+    from backend.data_access import borrower_repo, portfolio_event_repo
+    from backend.business_logic.portfolio_calc_engine import LoanSummary, generate_period_projection
+
+    # ── Fetch portfolios, scoped by managed_by if provided ─────────────────
+    if managed_by is not None:
+        rows = session.execute(
+            sa_text("""
+                SELECT borrower_id, portfolio_display_id, borrower_name,
+                       outstanding_principal, portfolio_interest_rate,
+                       portfolio_interest_rate_frequency,
+                       portfolio_status, portfolio_start_date, portfolio_end_date
+                FROM borrowers
+                WHERE managed_by = :managed_by
+                ORDER BY borrower_name ASC
+            """),
+            {"managed_by": managed_by},
+        ).fetchall()
+    else:
+        rows = session.execute(
+            sa_text("""
+                SELECT borrower_id, portfolio_display_id, borrower_name,
+                       outstanding_principal, portfolio_interest_rate,
+                       portfolio_interest_rate_frequency,
+                       portfolio_status, portfolio_start_date, portfolio_end_date
+                FROM borrowers
+                ORDER BY borrower_name ASC
+            """)
+        ).fetchall()
 
     today = date.today()
     portfolios = []
@@ -687,49 +742,17 @@ def get_dashboard_portfolios(session) -> dict:
     for row in rows:
         borrower_id = row.borrower_id
         outstanding_principal = Decimal(str(row.outstanding_principal)) if row.outstanding_principal is not None else Decimal("0.00")
-        annual_rate = Decimal(str(row.portfolio_interest_rate)) if row.portfolio_interest_rate is not None else Decimal("0.00")
 
-        # ── Determine last_event_date ─────────────────────────────────────
-        # Query the latest portfolio event for this borrower
-        latest_event_row = session.execute(
-            sa_text("""
-                SELECT event_date FROM portfolio_events
-                WHERE borrower_id = :borrower_id
-                ORDER BY event_date DESC, created_at DESC
-                LIMIT 1
-            """),
-            {"borrower_id": borrower_id},
-        ).fetchone()
-
-        if latest_event_row is not None:
-            last_event_date_raw = latest_event_row.event_date
-            if isinstance(last_event_date_raw, str):
-                last_event_date = date.fromisoformat(last_event_date_raw)
-            else:
-                last_event_date = last_event_date_raw
-        elif row.portfolio_start_date is not None:
-            # Fall back to portfolio_start_date
-            if isinstance(row.portfolio_start_date, str):
-                last_event_date = date.fromisoformat(row.portfolio_start_date)
-            else:
-                last_event_date = row.portfolio_start_date
-        else:
-            # No events and no start_date — current_value = outstanding_principal
-            last_event_date = None
-
-        # ── Compute current_value ─────────────────────────────────────────
-        if last_event_date is not None:
-            current_value = compute_current_value(
-                outstanding_principal=outstanding_principal,
-                annual_rate_pct=annual_rate,
-                last_event_date=last_event_date,
-                today=today,
-            )
-        else:
-            # No reference date available — current_value is just the principal
-            current_value = outstanding_principal.quantize(
-                Decimal("0.01"), rounding=ROUND_HALF_UP
-            )
+        # Compute current_value using the projection engine (same as borrower portfolio page)
+        current_value = _compute_borrower_current_value(
+            session=session,
+            borrower_id=borrower_id,
+            today=today,
+            portfolio_interest_rate=row.portfolio_interest_rate,
+            portfolio_interest_rate_frequency=getattr(row, 'portfolio_interest_rate_frequency', None),
+            portfolio_end_date=getattr(row, 'portfolio_end_date', None),
+            outstanding_principal=outstanding_principal,
+        )
 
         total_current_value += current_value
 
@@ -748,3 +771,111 @@ def get_dashboard_portfolios(session) -> dict:
             Decimal("0.01"), rounding=ROUND_HALF_UP
         ),
     }
+
+
+def _compute_borrower_current_value(
+    session,
+    borrower_id: int,
+    today: date,
+    portfolio_interest_rate,
+    portfolio_interest_rate_frequency,
+    portfolio_end_date,
+    outstanding_principal: Decimal,
+) -> Decimal:
+    """
+    Compute a borrower's current_value using the period projection engine.
+
+    This matches the logic in borrower_routes._compute_projection_value,
+    using today as the end_date so we get the closing balance as of now.
+    Falls back to outstanding_principal if projection cannot be generated.
+    """
+    from backend.data_access import borrower_repo, portfolio_event_repo
+    from backend.business_logic.portfolio_calc_engine import LoanSummary, generate_period_projection
+
+    loan_rows = borrower_repo.get_loans_for_borrower(session, borrower_id)
+    if not loan_rows:
+        return outstanding_principal.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+
+    # Determine effective annual rate (prefer portfolio-level, else loan-weighted avg)
+    effective_annual_rate = None
+    rate_frequency = "ANNUAL"
+    if portfolio_interest_rate is not None:
+        effective_annual_rate = Decimal(str(portfolio_interest_rate))
+        rate_frequency = portfolio_interest_rate_frequency or "ANNUAL"
+    else:
+        total_principal = sum(Decimal(str(r.principal)) for r in loan_rows if not r.is_deleted)
+        if total_principal > Decimal("0"):
+            effective_annual_rate = sum(
+                Decimal(str(r.principal)) * Decimal(str(r.interest_rate))
+                for r in loan_rows if not r.is_deleted
+            ) / total_principal
+            most_recent = max(
+                (r for r in loan_rows if not r.is_deleted),
+                key=lambda r: r.created_at if r.created_at else '',
+                default=None,
+            )
+            if most_recent and most_recent.interest_rate_frequency:
+                rate_frequency = most_recent.interest_rate_frequency
+        else:
+            effective_annual_rate = Decimal("0")
+
+    # Convert monthly rate to annual for the projection engine
+    if rate_frequency == "MONTHLY" and effective_annual_rate:
+        effective_annual_rate = effective_annual_rate * Decimal("12")
+
+    # Build LoanSummary objects
+    loans = []
+    for r in loan_rows:
+        if r.is_deleted:
+            continue
+        start = r.start_date
+        if isinstance(start, str):
+            start = date.fromisoformat(start)
+        maturity = r.maturity_date
+        if isinstance(maturity, str):
+            maturity = date.fromisoformat(maturity)
+        created = r.created_at
+        if isinstance(created, str):
+            created = date.fromisoformat(created[:10])
+        elif hasattr(created, "date"):
+            created = created.date() if callable(getattr(created, "date")) else created
+        loans.append(LoanSummary(
+            loan_id=r.loan_id,
+            principal=Decimal(str(r.principal)),
+            start_date=start,
+            maturity_date=maturity,
+            interest_rate=Decimal(str(r.interest_rate)),
+            created_at=created,
+        ))
+
+    if not loans:
+        return outstanding_principal.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+
+    # Fetch portfolio events and payments
+    events = portfolio_event_repo.list_active_events(session, borrower_id)
+    payment_rows = session.execute(
+        sa_text("SELECT payment_date, amount FROM portfolio_payments WHERE borrower_id = :bid AND (is_deleted = 0 OR is_deleted IS NULL) ORDER BY payment_date"),
+        {"bid": borrower_id},
+    ).fetchall()
+    all_events = list(events)
+    for pr in payment_rows:
+        pd = pr.payment_date
+        if isinstance(pd, str):
+            pd = date.fromisoformat(pd)
+        all_events.append({"event_type": "REPAYMENT", "event_date": pd, "amount": pr.amount})
+
+    try:
+        period_rows = generate_period_projection(
+            borrower_id=borrower_id,
+            loans=loans,
+            portfolio_end_date=today,
+            effective_annual_rate=effective_annual_rate,
+            portfolio_events=all_events if all_events else None,
+        )
+        if period_rows:
+            return Decimal(str(period_rows[-1].closing_balance)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    except Exception:
+        pass
+
+    # Fallback to outstanding_principal
+    return outstanding_principal.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)

@@ -32,6 +32,7 @@ class CreateLoanRequest(BaseModel):
     interest_rate: Decimal
     loan_term_months: int
     start_date: date
+    end_date: Optional[date] = None
     borrower_id: Optional[int] = None
     interest_rate_frequency: str = "ANNUAL"
     borrower_email: Optional[str] = None
@@ -127,6 +128,7 @@ def create_loan(
         interest_rate=body.interest_rate,
         loan_term_months=body.loan_term_months,
         start_date=body.start_date,
+        end_date=body.end_date,
         borrower_id=body.borrower_id,
         interest_rate_frequency=body.interest_rate_frequency,
         borrower_email=body.borrower_email,

@@ -1,0 +1,14 @@
+{
+  "name": "loan-manager-frontend-tests",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Frontend property-based tests for loan-manager UI components",
+  "type": "module",
+  "scripts": {
+    "test": "node --loader ./test/js/loader-hooks.js --test test/js/test_portfolio_chart_properties.js",
+    "test:props": "node --loader ./test/js/loader-hooks.js --test test/js/test_portfolio_chart_properties.js"
+  },
+  "devDependencies": {
+    "fast-check": "^3.22.0"
+  }
+}

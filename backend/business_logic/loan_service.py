@@ -37,6 +37,7 @@ class CreateLoanDTO:
     start_date: date
     borrower_id: Optional[int] = None
     interest_rate_frequency: str = "ANNUAL"
+    end_date: Optional[date] = None
     borrower_email: Optional[str] = None
     borrower_phone: Optional[str] = None
     borrower_address: Optional[str] = None
@@ -194,11 +195,14 @@ def create_loan(session, user_id: int, payload: CreateLoanDTO) -> Loan:
         "address": payload.borrower_address,
     }
     borrower = borrower_service.select_or_create_borrower(
-        session, payload.borrower_id, borrower_data
+        session, payload.borrower_id, borrower_data, managed_by=user_id
     )
 
     # ── Derived fields ────────────────────────────────────────────────────────
-    maturity_date: date = payload.start_date + relativedelta(months=payload.loan_term_months)
+    if payload.end_date is not None:
+        maturity_date: date = payload.end_date
+    else:
+        maturity_date: date = payload.start_date + relativedelta(months=payload.loan_term_months)
 
     # ── Amortization schedule (optional — not yet implemented) ────────────────
     try:

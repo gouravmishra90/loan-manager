@@ -15,7 +15,7 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
-from backend.api_server.middleware import require_auth
+from backend.api_server.middleware import require_auth, require_admin
 from backend.business_logic import borrower_service
 from backend.business_logic.borrower_service import CreateBorrowerDTO
 from backend.business_logic.portfolio_calc_engine import (
@@ -109,15 +109,19 @@ def list_borrower_portfolios(
     session: Session = Depends(get_db),
 ):
     """List all borrower portfolios with computed statistics, Future Value, and Current Value."""
+    # Scope to manager's own borrowers for PORTFOLIO_MANAGER; ADMIN sees all
+    managed_by = current_user.user_id if current_user.role == "PORTFOLIO_MANAGER" else None
+
     result = borrower_service.list_borrower_portfolios(
         session,
         page=page,
         page_size=page_size,
         search_query=search,
+        managed_by=managed_by,
     )
 
-    # Get dashboard data with current_value per portfolio
-    dashboard = get_dashboard_portfolios(session)
+    # Get dashboard data with current_value per portfolio (scoped to same manager)
+    dashboard = get_dashboard_portfolios(session, managed_by=managed_by)
 
     # Build a lookup of current_value by borrower_id
     current_value_map = {
@@ -185,6 +189,39 @@ def get_latest_rate(
             "interest_rate": result["interest_rate"],
             "interest_rate_frequency": result["interest_rate_frequency"],
         },
+    }
+
+
+@router.delete("/{borrower_id}")
+def delete_borrower(
+    borrower_id: int,
+    current_user: User = Depends(require_admin),
+    session: Session = Depends(get_db),
+):
+    """
+    Permanently delete a borrower and ALL associated records.
+
+    Requires ADMIN role. Removes the borrower, all their loans, loan notes,
+    portfolio events, portfolio payments, accrual ledger entries, and
+    portfolio amortization records.
+
+    Returns 404 if borrower does not exist.
+    """
+    from backend.utils.error_codes import NOT_FOUND, error_response
+
+    borrower = borrower_repo.get_by_id(session, borrower_id)
+    if not borrower:
+        raise HTTPException(
+            status_code=404,
+            detail=error_response(NOT_FOUND, f"Borrower with ID {borrower_id} not found"),
+        )
+
+    borrower_repo.delete_cascade(session, borrower_id)
+    session.commit()
+
+    return {
+        "success": True,
+        "message": f"Borrower '{borrower.borrower_name}' and all associated records have been permanently deleted.",
     }
 
 
@@ -402,6 +439,14 @@ def _compute_projection_value(borrower_id: int, session: Session, end_date) -> O
                 Decimal(str(row.principal)) * Decimal(str(row.interest_rate))
                 for row in loan_rows if not row.is_deleted
             ) / total_principal
+            # Determine rate frequency from the most recent loan
+            most_recent_loan = max(
+                (row for row in loan_rows if not row.is_deleted),
+                key=lambda r: r.created_at if r.created_at else '',
+                default=None,
+            )
+            if most_recent_loan and most_recent_loan.interest_rate_frequency:
+                rate_frequency = most_recent_loan.interest_rate_frequency
         else:
             effective_annual_rate = Decimal("0")
 
@@ -564,6 +609,14 @@ def _build_projection_rows(borrower_id: int, session: Session) -> list:
                 Decimal(str(row.principal)) * Decimal(str(row.interest_rate))
                 for row in loan_rows if not row.is_deleted
             ) / total_principal
+            # Determine rate frequency from the most recent loan
+            most_recent_loan = max(
+                (row for row in loan_rows if not row.is_deleted),
+                key=lambda r: r.created_at if r.created_at else '',
+                default=None,
+            )
+            if most_recent_loan and most_recent_loan.interest_rate_frequency:
+                rate_frequency = most_recent_loan.interest_rate_frequency
         else:
             effective_annual_rate = Decimal("0")
 

@@ -11,6 +11,7 @@ import { renderTable } from './shared/table.js';
 import { getUser } from '../state_management/auth_state.js';
 import { openModal, closeModal } from './shared/modal.js';
 import { renderMonthlyReportSection } from './monthly_report.js';
+import { renderPortfolioChart } from './portfolio_chart.js';
 import { validatePrincipal, validateInterestRate, validateInterestRateFrequency, validateDate, validateRequired } from '../utils/validators.js';
 import { displayFieldErrors, clearFieldErrors, displaySuccess, displayGlobalError } from '../utils/error_handler.js';
 
@@ -154,6 +155,8 @@ function renderPortfolioContent(contentEl, data, borrowerId, params) {
             </div>
         </div>
 
+        <div id="portfolio-chart-section"></div>
+
         <div class="card" style="margin-top: var(--space-6);">
             <div class="card-header" style="display:flex; align-items:center; justify-content:space-between; cursor:pointer;" id="loans-section-toggle">
                 <h3 style="margin:0;">Associated Loans (${data.loans ? data.loans.length : 0})</h3>
@@ -177,6 +180,14 @@ function renderPortfolioContent(contentEl, data, borrowerId, params) {
 
     // Render loans table (with Actions column for ADMIN)
     const loansTableEl = contentEl.querySelector('#borrower-loans-table');
+
+    // Render portfolio growth chart (role-checked internally)
+    renderPortfolioChart(
+        contentEl.querySelector('#portfolio-chart-section'),
+        borrowerId,
+        user ? user.role : null
+    );
+
     const tableColumns = isAdmin
         ? [...LOAN_COLUMNS, { key: '_actions', label: 'Actions' }]
         : LOAN_COLUMNS;
@@ -296,6 +307,19 @@ async function openAddLoanModal(borrowerData, onSuccess) {
             <label class="form-label" for="principal">Principal Amount (₹) *</label>
             <input type="number" name="principal" id="principal" step="0.01" min="0.01" placeholder="1,00,000.00">
         </div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3);">
+            <div class="form-group">
+                <label class="form-label" for="interest_rate">Interest Rate (%) *</label>
+                <input type="number" name="interest_rate" id="interest_rate" step="0.01" min="0" value="${borrowerData.current_rate != null ? borrowerData.current_rate : ''}" placeholder="6.5">
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="interest_rate_frequency">Rate Frequency *</label>
+                <select name="interest_rate_frequency" id="interest_rate_frequency">
+                    <option value="ANNUAL" ${(borrowerData.current_rate_frequency || '') !== 'MONTHLY' ? 'selected' : ''}>Annual (Yearly)</option>
+                    <option value="MONTHLY" ${borrowerData.current_rate_frequency === 'MONTHLY' ? 'selected' : ''}>Monthly</option>
+                </select>
+            </div>
+        </div>
         <div class="form-group">
             <label class="form-label" for="start_date">Loan Date *</label>
             <input type="date" name="start_date" id="start_date">
@@ -330,6 +354,12 @@ async function openAddLoanModal(borrowerData, onSuccess) {
         const principalCheck = validatePrincipal(formData.principal);
         if (!principalCheck.valid) errors.principal = principalCheck.message;
 
+        const rateCheck = validateInterestRate(formData.interest_rate);
+        if (!rateCheck.valid) errors.interest_rate = rateCheck.message;
+
+        const freqCheck = validateInterestRateFrequency(formData.interest_rate_frequency);
+        if (!freqCheck.valid) errors.interest_rate_frequency = freqCheck.message;
+
         const dateCheck = validateDate(formData.start_date);
         if (!dateCheck.valid) errors.start_date = dateCheck.message;
 
@@ -338,13 +368,13 @@ async function openAddLoanModal(borrowerData, onSuccess) {
             return;
         }
 
-        // Build payload — use portfolio interest rate (6.5% default), 12 month default term
+        // Build payload — use user-entered interest rate and frequency
         const payload = {
             borrower_id: borrowerData.borrower_id,
             borrower_name: borrowerData.borrower_name,
             principal: parseFloat(formData.principal),
-            interest_rate: borrowerData.current_rate || 6.5,
-            interest_rate_frequency: borrowerData.current_rate_frequency || 'ANNUAL',
+            interest_rate: parseFloat(formData.interest_rate),
+            interest_rate_frequency: formData.interest_rate_frequency,
             loan_term_months: 12,
             start_date: formData.start_date,
         };
@@ -426,12 +456,12 @@ async function openEditMetadataModal(borrowerData, onSuccess) {
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3);">
             <div class="form-group">
                 <label class="form-label" for="interest_rate">Interest Rate (%)</label>
-                <input type="number" name="interest_rate" id="interest_rate" step="0.01" min="0" value="${borrowerData.current_rate || '6.5'}" placeholder="6.5">
+                <input type="number" name="interest_rate" id="interest_rate" step="0.01" min="0" value="${borrowerData.current_rate != null ? borrowerData.current_rate : ''}" placeholder="Interest rate">
             </div>
             <div class="form-group">
                 <label class="form-label" for="interest_rate_frequency">Rate Frequency</label>
                 <select name="interest_rate_frequency" id="interest_rate_frequency">
-                    <option value="ANNUAL" ${(borrowerData.current_rate_frequency || 'ANNUAL') === 'ANNUAL' ? 'selected' : ''}>Yearly</option>
+                    <option value="ANNUAL" ${(borrowerData.current_rate_frequency || '') !== 'MONTHLY' ? 'selected' : ''}>Yearly</option>
                     <option value="MONTHLY" ${borrowerData.current_rate_frequency === 'MONTHLY' ? 'selected' : ''}>Monthly</option>
                 </select>
             </div>

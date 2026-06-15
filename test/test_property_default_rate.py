@@ -72,19 +72,18 @@ disbursement_amount_strategy = decimals(
 # ── Property Test ──────────────────────────────────────────────────────────────
 
 class TestDefaultInterestRateOnPortfolioCreation:
-    """Property 4: Default interest rate on portfolio creation."""
+    """Property 4: Portfolio interest rate derived from loan-level data."""
 
     @given(amount=disbursement_amount_strategy)
     @settings(max_examples=50)
     def test_first_disbursement_preserves_default_rate(self, amount: Decimal):
         """
-        Property 4: Default interest rate on portfolio creation
+        Property 4: Portfolio interest rate on portfolio creation
         **Validates: Requirements 1.2, 8.1**
 
         For any new portfolio (first disbursement), verify that
-        portfolio_interest_rate == 6.5. The default rate of 6.5 is set by
-        the database column DEFAULT, so it should always be 6.5 for new
-        portfolios regardless of the disbursement amount.
+        portfolio_interest_rate is NULL (not set at portfolio level).
+        The actual rate used for calculations is derived from the loan data.
         """
         event_date = date(2024, 1, 15)
         user_id = 1
@@ -104,14 +103,14 @@ class TestDefaultInterestRateOnPortfolioCreation:
             record_portfolio_event(session, borrower_id, user_id, event)
             session.commit()
 
-            # Verify portfolio_interest_rate == 6.5
+            # Verify portfolio_interest_rate is NULL (derived from loan-level data)
             portfolio_state = borrower_repo.get_portfolio_state(session, borrower_id)
 
             assert portfolio_state is not None, (
                 f"Portfolio state not found for borrower_id={borrower_id}"
             )
-            assert portfolio_state["portfolio_interest_rate"] == 6.5, (
-                f"Expected portfolio_interest_rate == 6.5, "
+            assert portfolio_state["portfolio_interest_rate"] is None, (
+                f"Expected portfolio_interest_rate == None (derived from loans), "
                 f"got {portfolio_state['portfolio_interest_rate']} "
                 f"for disbursement amount={amount}"
             )

@@ -61,6 +61,7 @@ def get_portfolio_stats(
         "success": True,
         "data": {
             "total_portfolio_value": stats.total_portfolio_value,
+            "total_investment": stats.total_investment,
             "average_interest_rate": stats.average_interest_rate,
             "active_loan_count": stats.active_loan_count,
             "delinquent_loan_count": stats.delinquent_loan_count,
